@@ -3,10 +3,10 @@ import {onAuthStateChanged,signInWithEmailAndPassword,signOut,updateProfile} fro
 import type {User} from "firebase/auth";
 import {collection,deleteDoc,doc,getDoc,getDocs,serverTimestamp,setDoc,updateDoc} from "firebase/firestore";
 import type {DocumentData} from "firebase/firestore";
-import {Activity,Bell,ArrowUpRight,BookOpen,CalendarDays,CheckCircle2,ChevronRight,Clock3,LayoutDashboard,ListTodo,LogOut,Moon,Plus,Settings as SettingsIcon,Sun,Target,TrendingUp,UserCircle,Camera,Wallet} from "lucide-react";
+import {Activity,Bell,ArrowUpRight,BookOpen,CalendarDays,CheckCircle2,ChevronRight,Clock3,LayoutDashboard,ListTodo,LogOut,Moon,Plus,Settings as SettingsIcon,Sun,Target,TrendingUp,UserCircle,Camera,Wallet,Users,ExternalLink,ShieldCheck} from "lucide-react";
 import {auth,db,isFirebaseConfigured} from "./firebase";
-type Page="Dashboard"|"Journal"|"Tasks"|"Goals"|"Savings"|"Calendar & History"|"Analytics"|"Reports"|"Notifications"|"Settings"|"My Profile";
-const pages:{name:Page;icon:typeof LayoutDashboard}[]=[{name:"Dashboard",icon:LayoutDashboard},{name:"Journal",icon:BookOpen},{name:"Tasks",icon:ListTodo},{name:"Goals",icon:Target},{name:"Savings",icon:Wallet},{name:"Calendar & History",icon:CalendarDays},{name:"Analytics",icon:Activity},{name:"Reports",icon:Activity},{name:"Notifications",icon:Bell},{name:"Settings",icon:SettingsIcon}];
+type Page="Dashboard"|"Journal"|"Tasks"|"Goals"|"Savings"|"Calendar & History"|"Analytics"|"Reports"|"Notifications"|"Settings"|"My Profile"|"User Management";
+const pages:{name:Page;icon:typeof LayoutDashboard}[]=[{name:"Dashboard",icon:LayoutDashboard},{name:"Journal",icon:BookOpen},{name:"Tasks",icon:ListTodo},{name:"Goals",icon:Target},{name:"Savings",icon:Wallet},{name:"Calendar & History",icon:CalendarDays},{name:"Analytics",icon:Activity},{name:"Reports",icon:Activity},{name:"Notifications",icon:Bell},{name:"Settings",icon:SettingsIcon},{name:"User Management",icon:Users}];
 type Row=DocumentData & {id:string}; type DashboardData={tasks:Row[];journals:Row[];goals:Row[];savings:Row[];activities:Row[]};
 const emptyData:DashboardData={tasks:[],journals:[],goals:[],savings:[],activities:[]};
 const money=(n:number)=>new Intl.NumberFormat("en-BD",{style:"currency",currency:"BDT",maximumFractionDigits:0}).format(n||0);
@@ -274,6 +274,26 @@ function SettingsPage({user,dark,onTheme}:{user:User;dark:boolean;onTheme:(v:boo
  </section>;
 }
 
+
+function UserManagementPage(){
+ return <section className="settings-page">
+  <div className="insights-heading"><div><p className="eyebrow">ACCOUNT ACCESS</p><h1>User Management</h1><p className="muted">Add people to Goal Tracker while keeping every account private and separate.</p></div></div>
+  <article className="panel settings-panel user-access-card">
+   <div className="user-access-icon"><ShieldCheck size={23}/></div>
+   <div className="panel-heading"><div><h2>Manage accounts securely</h2><p>Account creation is handled in your Firebase project. This keeps administrator credentials out of the public website and avoids changing your current sign-in session.</p></div></div>
+   <ol className="user-steps">
+    <li><b>Open Firebase Authentication</b><span>Use the button below. Make sure you're signed in to the Google account that owns this Firebase project.</span></li>
+    <li><b>Open the Users tab and choose Add user</b><span>Enter the person's email address and set a temporary password.</span></li>
+    <li><b>Share their sign-in details privately</b><span>They can open Goal Tracker and sign in with their own email and password. Ask them to change their password after signing in.</span></li>
+    <li><b>Manage access whenever needed</b><span>Return to the same Users tab to disable or delete an account. Deleting an account does not automatically erase its stored tracker data.</span></li>
+   </ol>
+   <a className="primary-action user-console-link" href="https://console.firebase.google.com/project/goal-tracker-4f5ab/authentication/users" target="_blank" rel="noreferrer">Open Firebase User Accounts <ExternalLink size={15}/></a>
+  </article>
+  <article className="panel settings-panel"><div className="panel-heading"><div><h2>Private workspaces</h2><p>Each person signs in with a separate account. Their journal, tasks, goals, savings, profile and settings are stored under their own user ID. Firestore security rules prevent one account from reading or changing another account's records.</p></div></div><div className="settings-row"><div><b>Public registration</b><small>Not available from the Goal Tracker sign-in page. Only accounts you add in Firebase can sign in.</small></div><span className="settings-readonly">Disabled</span></div></article>
+  <p className="settings-note">Important: only add people you trust. Never share your Firebase owner Google account or GitHub access with them.</p>
+ </section>;
+}
+
 type InsightRange="7"|"30"|"90"|"all"|"custom";
 function InsightsPage({user,reports=false}:{user:User;reports?:boolean}){
  const today=dateKey(new Date());
@@ -337,7 +357,7 @@ export default function App(){
  if(!user)return <main className="login"><form onSubmit={login}><div className="mark">◎</div><p className="eyebrow">YOUR PERSONAL WORKSPACE</p><h1>Welcome back.</h1><p className="muted">Sign in to continue to Goal Tracker.</p>{!isFirebaseConfigured&&<p className="notice">Add Firebase web app values to your local .env file.</p>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<p className="error">{error}</p>}<button disabled={!auth}>Sign in</button><small>Account access is managed by the owner.</small></form></main>;
  return <div className={dark?"shell dark":"shell"}><aside><div className="brand"><span className="mark">◎</span><b>goal tracker</b></div><p className="eyebrow">WORKSPACE</p>{pages.slice(0,5).map(p=><button className={page===p.name?"nav active":"nav"} onClick={()=>setPage(p.name)} key={p.name}><p.icon size={17}/>{p.name}</button>)}<p className="eyebrow">INSIGHTS</p>{pages.slice(5).map(p=><button className={page===p.name?"nav active":"nav"} onClick={()=>setPage(p.name)} key={p.name}><p.icon size={17}/>{p.name}</button>)}<div className="account"><button className={page==="My Profile"?"nav active profile-nav":"nav profile-nav"} onClick={()=>setPage("My Profile")}><UserCircle size={17}/> My Profile</button><span>{user.displayName||user.email}</span><button className="nav" onClick={()=>auth&&signOut(auth)}><LogOut size={16}/> Sign out</button></div></aside>
  <main className="main"><header><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="header-actions"><span className="today-label"><CalendarDays size={14}/>{today.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</span><button className="theme" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></div></header>
- {page==="Journal"?<JournalPage user={user} />:page==="Tasks"?<TasksPage user={user}/>:page==="Goals"?<GoalsPage user={user}/>:page==="Savings"?<SavingsPage user={user}/>:page==="Calendar & History"?<CalendarPage user={user}/>:page==="Analytics"?<InsightsPage user={user}/>:page==="Reports"?<InsightsPage user={user} reports/>:page==="Notifications"?<NotificationsPage user={user}/>:page==="My Profile"?<ProfilePage user={user}/>:page==="Settings"?<SettingsPage user={user} dark={dark} onTheme={setDark}/>:page==="Dashboard"?<><div className="dash-heading"><div><p className="eyebrow">YOUR PERSONAL OVERVIEW</p><h1>{greeting}{user.displayName?", "+user.displayName.split(" ")[0]:""} <span>✦</span></h1><p className="muted">A little progress each day adds up to remarkable results.</p></div><div className="quick-actions"><button onClick={()=>setPage("Tasks")}><Plus size={15}/> Add task</button><button onClick={()=>setPage("Journal")}><BookOpen size={15}/> Write journal</button><button onClick={()=>setPage("Savings")}><Wallet size={15}/> Add savings</button></div></div>
+ {page==="Journal"?<JournalPage user={user} />:page==="Tasks"?<TasksPage user={user}/>:page==="Goals"?<GoalsPage user={user}/>:page==="Savings"?<SavingsPage user={user}/>:page==="Calendar & History"?<CalendarPage user={user}/>:page==="Analytics"?<InsightsPage user={user}/>:page==="Reports"?<InsightsPage user={user} reports/>:page==="Notifications"?<NotificationsPage user={user}/>:page==="My Profile"?<ProfilePage user={user}/>:page==="Settings"?<SettingsPage user={user} dark={dark} onTheme={setDark}/>:page==="User Management"?<UserManagementPage/>:page==="Dashboard"?<><div className="dash-heading"><div><p className="eyebrow">YOUR PERSONAL OVERVIEW</p><h1>{greeting}{user.displayName?", "+user.displayName.split(" ")[0]:""} <span>✦</span></h1><p className="muted">A little progress each day adds up to remarkable results.</p></div><div className="quick-actions"><button onClick={()=>setPage("Tasks")}><Plus size={15}/> Add task</button><button onClick={()=>setPage("Journal")}><BookOpen size={15}/> Write journal</button><button onClick={()=>setPage("Savings")}><Wallet size={15}/> Add savings</button></div></div>
  {dataError&&<div className="data-error">{dataError}</div>}
  <section className="stat-grid">
  <article className="stat-card"><div className="stat-top"><span>Today's task completion</span><span className="stat-icon violet"><CheckCircle2 size={18}/></span></div><div className="stat-value">{todayTasks.length?Math.round(completedToday/todayTasks.length*100):0}<small>%</small></div><div className="stat-foot">{completedToday} of {todayTasks.length} tasks completed today</div><div className="progress-track"><i style={{width:(todayTasks.length?completedToday/todayTasks.length*100:0)+"%"}}/></div></article>
