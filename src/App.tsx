@@ -44,7 +44,8 @@ function JournalPage({user,onBack}:{user:User;onBack:()=>void}){
   </div>
  </section>;
 }
-\nexport default function App(){
+
+export default function App(){
  const [user,setUser]=useState<User|null>(null),[ready,setReady]=useState(false),[page,setPage]=useState<Page>("Dashboard"),[dark,setDark]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState("");
  const [data,setData]=useState<DashboardData>(emptyData),[loadingData,setLoadingData]=useState(false),[dataError,setDataError]=useState("");
  useEffect(()=>{if(!auth){setReady(true);return;}return onAuthStateChanged(auth,u=>{setUser(u);setReady(true);});},[]);
