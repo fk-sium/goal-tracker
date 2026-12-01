@@ -99,7 +99,29 @@ function GoalsPage({user}:{user:User}){
  useEffect(()=>{load();},[user.uid]);
  function addDraft(){const t=milestoneText.trim();if(t){setMilestoneDrafts(p=>[...p,t]);setMilestoneText("");}}
  async function createGoal(e:React.FormEvent){e.preventDefault();if(!db||!title.trim())return;setSaving(true);try{const ref=doc(collection(db,`users/${user.uid}/goals`));const milestones=milestoneDrafts.map((t,i)=>({id:String(Date.now()+i),title:t,deadline:"",completed:false}));const goal:PersonalGoal={id:ref.id,title:title.trim(),description:description.trim(),category,deadline,status:"Active",progress:0,milestones};await setDoc(ref,{...goal,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});setGoals(p=>[goal,...p]);setTitle("");setDescription("");setDeadline("");setMilestoneDrafts([]);setShowForm(false);}catch(e){setError(e instanceof Error?e.message:"Couldn't create this goal.");}finally{setSaving(false);}}
- async function saveGoal(goal:PersonalGoal,patch:Partial<PersonalGoal>){if(!db)return;const next={...goal,...patch};const incomingMilestones=patch.milestones;if(incomingMilestones){const oldMilestones=goal.milestones||[];patch={...patch,milestones:incomingMilestones.map(m=>{const old=oldMilestones.find(x=>x.id===m.id);return {...m,...(m.completed&&!old?.completed?{completedAt:new Date().toISOString()}:!m.completed?{completedAt:null}:{})};})};const allDone=patch.milestones.length>0&&patch.milestones.every(m=>m.completed);const pct=Math.round(patch.milestones.filter(m=>m.completed).length/patch.milestones.length*100);next.progress=pct;if(allDone)next.status="Completed";else if(next.status==="Completed")next.status="Active";}try{await updateDoc(doc(db,`users/${user.uid}/goals/${goal.id}`),{...patch,progress:next.progress,status:next.status,updatedAt:serverTimestamp()});setGoals(p=>p.map(g=>g.id===goal.id?next:g));}catch(e){setError(e instanceof Error?e.message:"Couldn't update this goal.");}}
+ async function saveGoal(goal:PersonalGoal,patch:Partial<PersonalGoal>){
+  if(!db)return;
+  const next={...goal,...patch};
+  const incomingMilestones=patch.milestones;
+  let updatePatch:Partial<PersonalGoal>={...patch};
+  if(incomingMilestones){
+   const oldMilestones=goal.milestones||[];
+   const updatedMilestones=incomingMilestones.map(m=>{
+    const old=oldMilestones.find(x=>x.id===m.id);
+    return {...m,...(m.completed&&!old?.completed?{completedAt:new Date().toISOString()}:!m.completed?{completedAt:null}:{})};
+   });
+   updatePatch={...patch,milestones:updatedMilestones};
+   const allDone=updatedMilestones.length>0&&updatedMilestones.every(m=>m.completed);
+   const pct=Math.round(updatedMilestones.filter(m=>m.completed).length/updatedMilestones.length*100);
+   next.milestones=updatedMilestones;
+   next.progress=pct;
+   if(allDone)next.status="Completed";else if(next.status==="Completed")next.status="Active";
+  }
+  try{
+   await updateDoc(doc(db,`users/${user.uid}/goals/${goal.id}`),{...updatePatch,progress:next.progress,status:next.status,updatedAt:serverTimestamp()});
+   setGoals(p=>p.map(g=>g.id===goal.id?next:g));
+  }catch(e){setError(e instanceof Error?e.message:"Couldn't update this goal.");}
+ }
  async function addMilestone(goal:PersonalGoal,text:string){const t=text.trim();if(!t)return;await saveGoal(goal,{milestones:[...(goal.milestones||[]),{id:String(Date.now()),title:t,deadline:"",completed:false}]});}
  const active=goals.filter(g=>g.status!=="Completed"),completed=goals.filter(g=>g.status==="Completed");
  return <section className="goals-page">
