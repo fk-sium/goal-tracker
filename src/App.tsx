@@ -221,7 +221,7 @@ function InsightsPage({user,reports=false}:{user:User;reports?:boolean}){
   const root=`users/${user.uid}`;
   const [t,j,g,sv]=await Promise.all([getDocs(collection(db,root+"/tasks")),getDocs(collection(db,root+"/journalEntries")),getDocs(collection(db,root+"/goals")),getDocs(collection(db,root+"/savingsGoals"))]);
   const tx:Row[]=[];for(const goal of sv.docs){const snap=await getDocs(collection(db,root+"/savingsGoals/"+goal.id+"/transactions"));snap.docs.forEach(d=>tx.push({id:d.id,goalName:String(goal.data().name||"Savings goal"),...d.data()}));}
-  if(active){setTasks(t.docs.map(d=>({id:d.id,...d.data()}));setJournals(j.docs.map(d=>({id:d.id,...d.data()}));setGoals(g.docs.map(d=>({id:d.id,...d.data()}));setSavings(sv.docs.map(d=>({id:d.id,...d.data()}));setTransactions(tx);setError("");}
+  if(active){setTasks(t.docs.map(d=>({id:d.id,...d.data()})));setJournals(j.docs.map(d=>({id:d.id,...d.data()})));setGoals(g.docs.map(d=>({id:d.id,...d.data()})));setSavings(sv.docs.map(d=>({id:d.id,...d.data()})));setTransactions(tx);setError("");}
  }catch(e){if(active)setError(e instanceof Error?e.message:"Couldn't load your analytics.");}finally{if(active)setLoading(false);}}load();return()=>{active=false;};},[user.uid]);
  const now=new Date();const from=range==="all"?"0000-01-01":range==="custom"?startDate:dateKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-(Number(range)-1)));
  const to=range==="custom"?endDate:today;
