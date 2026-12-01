@@ -1,5 +1,6 @@
 import {useEffect,useState} from "react";
-import {onAuthStateChanged,signInWithEmailAndPassword,signOut,User} from "firebase/auth";
+import {onAuthStateChanged,signInWithEmailAndPassword,signOut} from "firebase/auth";
+import type {User} from "firebase/auth";
 import {Activity,BookOpen,CalendarDays,LayoutDashboard,ListTodo,LogOut,Moon,Sun,Target,Wallet} from "lucide-react";
 import {auth,isFirebaseConfigured} from "./firebase";
 type Page="Dashboard"|"Journal"|"Tasks"|"Goals"|"Savings"|"Calendar & History"|"Analytics"|"Reports"|"Settings";
