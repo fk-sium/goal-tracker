@@ -214,14 +214,14 @@ function SettingsPage({user,dark,onTheme}:{user:User;dark:boolean;onTheme:(v:boo
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
  const [backupFile,setBackupFile]=useState<File|null>(null);
  async function collectData(){
-  if(!db)throw new Error("Database is not connected.");
+  const firestore=db;if(!firestore)throw new Error("Database is not connected.");
   const root=`users/${user.uid}`;
   const names=["tasks","journalEntries","goals","savingsGoals","activities"] as const;
   const result:Record<string,any[]>={};
-  const snaps=await Promise.all(names.map(n=>getDocs(collection(db,root+"/"+n))));
+  const snaps=await Promise.all(names.map(n=>getDocs(collection(firestore,root+"/"+n))));
   names.forEach((n,i)=>{result[n]=snaps[i].docs.map(d=>({id:d.id,...d.data()}));});
   const nested:Record<string,any[]>={};
-  for(const goal of snaps[3].docs){const tx=await getDocs(collection(db,root+"/savingsGoals/"+goal.id+"/transactions"));nested[goal.id]=tx.docs.map(d=>({id:d.id,...d.data()}));}
+  for(const goal of snaps[3].docs){const tx=await getDocs(collection(firestore,root+"/savingsGoals/"+goal.id+"/transactions"));nested[goal.id]=tx.docs.map(d=>({id:d.id,...d.data()}));}
   return {format:"goal-tracker-backup",version:1,createdAt:new Date().toISOString(),user:{email:user.email,uid:user.uid},collections:result,savingsTransactions:nested};
  }
  function download(name:string,data:unknown){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
