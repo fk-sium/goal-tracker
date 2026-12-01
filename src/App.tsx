@@ -141,6 +141,51 @@ function SavingsPage({user}:{user:User}){
  </section>;
 }
 
+
+type CalendarEvent={id:string;date:string;title:string;type:"Task"|"Journal"|"Goal"|"Milestone"|"Savings"|"Activity";detail?:string;status?:string};
+function CalendarPage({user}:{user:User}){
+ const today=dateKey(new Date());
+ const [cursor,setCursor]=useState(today),[selected,setSelected]=useState(today),[view,setView]=useState<"Month"|"Week"|"Day">("Month");
+ const [events,setEvents]=useState<CalendarEvent[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [filter,setFilter]=useState("All"),[search,setSearch]=useState("");
+ useEffect(()=>{let active=true;async function load(){if(!db){setError("Database is not connected.");setLoading(false);return;}setLoading(true);try{
+  const root=`users/${user.uid}`;
+  const [taskSnap,journalSnap,goalSnap,savingSnap,activitySnap]=await Promise.all([
+   getDocs(collection(db,root+"/tasks")),getDocs(collection(db,root+"/journalEntries")),getDocs(collection(db,root+"/goals")),getDocs(collection(db,root+"/savingsGoals")),getDocs(collection(db,root+"/activities"))
+  ]);
+  const next:CalendarEvent[]=[];
+  taskSnap.docs.forEach(d=>{const t=d.data();const name=String(t.title||"Untitled task");if(t.scheduledDate)next.push({id:d.id+"-scheduled",date:String(t.scheduledDate).slice(0,10),title:name,type:"Task",detail:"Scheduled task",status:String(t.status||"Pending")});if(t.dueDate&&t.dueDate!==t.scheduledDate)next.push({id:d.id+"-due",date:String(t.dueDate).slice(0,10),title:name,type:"Task",detail:"Task deadline",status:String(t.status||"Pending")});});
+  journalSnap.docs.forEach(d=>{const j=d.data();const date=String(j.date||d.id).slice(0,10);next.push({id:d.id,title:"Journal entry",date,type:"Journal",detail:String(j.mood||"Daily reflection")});});
+  goalSnap.docs.forEach(d=>{const g=d.data();if(g.deadline)next.push({id:d.id+"-goal",date:String(g.deadline).slice(0,10),title:String(g.title||"Personal goal"),type:"Goal",detail:"Goal deadline",status:String(g.status||"Active")});(Array.isArray(g.milestones)?g.milestones:[]).forEach((m:any)=>{if(m.deadline)next.push({id:d.id+"-"+String(m.id),date:String(m.deadline).slice(0,10),title:String(m.title||"Milestone"),type:"Milestone",detail:String(g.title||"Goal milestone"),status:m.completed?"Completed":"Pending"});});});
+  for(const gdoc of savingSnap.docs){const txSnap=await getDocs(collection(db,root+"/savingsGoals/"+gdoc.id+"/transactions"));txSnap.docs.forEach(tx=>{const t=tx.data();if(t.date)next.push({id:tx.id,date:String(t.date).slice(0,10),title:String(gdoc.data().name||"Savings goal"),type:"Savings",detail:String(t.type||"Transaction")+" · ৳"+Number(t.amount||0).toLocaleString("en-BD")});});}
+  activitySnap.docs.forEach(d=>{const a=d.data();const date=String(a.date||"").slice(0,10)||dateKey(asDate(a.createdAt)||new Date());next.push({id:d.id,date,title:String(a.title||a.name||"Activity"),type:"Activity",detail:String(a.type||"Update")});});
+  if(active){setEvents(next.filter(e=>/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date)));setError("");}
+ }catch(e){if(active)setError(e instanceof Error?e.message:"Couldn't load calendar history.");}finally{if(active)setLoading(false);}}load();return()=>{active=false;};},[user.uid]);
+ const base=new Date(cursor+"T12:00:00");
+ const monthStart=new Date(base.getFullYear(),base.getMonth(),1);
+ const monthEnd=new Date(base.getFullYear(),base.getMonth()+1,0);
+ const start=new Date(monthStart);start.setDate(start.getDate()-((start.getDay()+6)%7));
+ const end=new Date(monthEnd);end.setDate(end.getDate()+(6-((end.getDay()+6)%7)));
+ const weekStart=new Date(base);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+ const dayList: string[]=[];
+ if(view==="Day")dayList.push(selected);
+ else {const from=view==="Week"?weekStart:start;const to=view==="Week"?new Date(weekStart.getTime()+6*86400000):end;for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1))dayList.push(dateKey(d));}
+ const visibleEvents=events.filter(e=>(filter==="All"||e.type===filter)&&(e.title+" "+(e.detail||"")+" "+(e.status||"")).toLowerCase().includes(search.toLowerCase()));
+ const onDate=(date:string)=>visibleEvents.filter(e=>e.date===date);
+ const shift=(delta:number)=>{const d=new Date(cursor+"T12:00:00");if(view==="Day")d.setDate(d.getDate()+delta);else if(view==="Week")d.setDate(d.getDate()+delta*7);else d.setMonth(d.getMonth()+delta);setCursor(dateKey(d));setSelected(dateKey(d));};
+ const selectedEvents=onDate(selected);
+ const heading=view==="Day"?new Date(selected+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):view==="Week"?`Week of ${new Date(weekStart).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}`:base.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+ return <section className="calendar-page">
+  <div className="calendar-heading"><div><p className="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>Calendar & History</h1><p className="muted">Browse your journal, tasks, goals and savings activity by date.</p></div><button className="calendar-today" onClick={()=>{setCursor(today);setSelected(today);}}>Today</button></div>
+  <div className="calendar-tools"><div className="calendar-switch">{(["Month","Week","Day"] as const).map(v=><button key={v} className={view===v?"selected":""} onClick={()=>setView(v)}>{v}</button>)}</div><div className="calendar-nav"><button onClick={()=>shift(-1)}>←</button><h2>{heading}</h2><button onClick={()=>shift(1)}>→</button></div><input aria-label="Search calendar history" placeholder="Search activities…" value={search} onChange={e=>setSearch(e.target.value)}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option>{["Task","Journal","Goal","Milestone","Savings","Activity"].map(x=><option key={x}>{x}</option>)}</select></div>
+  {error&&<div className="data-error">{error}</div>}
+  {loading?<div className="tasks-empty">Loading your calendar…</div>:<div className="calendar-layout"><div className="calendar-board">
+   {view!=="Day"&&<div className="calendar-weekdays">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=><span key={x}>{x}</span>)}</div>}
+   <div className={"calendar-days "+(view==="Day"?"single-day":"")}>{dayList.map(date=>{const dayEvents=onDate(date);const isCurrentMonth=date.slice(0,7)===cursor.slice(0,7);return <button key={date} className={"calendar-day"+(date===selected?" chosen":"")+(date===today?" is-today":"")+(view==="Month"&&!isCurrentMonth?" outside-month":"")} onClick={()=>{setSelected(date);if(view==="Day")setCursor(date);}}><span className="calendar-day-number">{new Date(date+"T12:00:00").getDate()}</span><span className="calendar-day-events">{dayEvents.slice(0,3).map(ev=><i key={ev.id} className={"event-dot event-"+ev.type.toLowerCase()}>{ev.title}</i>)}{dayEvents.length>3&&<small>+{dayEvents.length-3} more</small>}</span></button>;})}</div>
+  </div><aside className="calendar-detail"><div className="calendar-detail-head"><div><p className="eyebrow">SELECTED DAY</p><h2>{new Date(selected+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long"})}</h2></div><span>{selectedEvents.length} item{selectedEvents.length===1?"":"s"}</span></div>{selectedEvents.length?selectedEvents.map(ev=><article className="calendar-event" key={ev.id}><span className={"event-type event-"+ev.type.toLowerCase()}>{ev.type}</span><b>{ev.title}</b>{ev.detail&&<small>{ev.detail}</small>}{ev.status&&<small>{ev.status}</small>}</article>):<div className="calendar-empty"><CalendarDays size={22}/><b>No activity on this date</b><span>Your saved activity will appear here.</span></div>}</aside></div>}
+ </section>;
+}
+
 export default function App(){
  const [user,setUser]=useState<User|null>(null),[ready,setReady]=useState(false),[page,setPage]=useState<Page>("Dashboard"),[dark,setDark]=useState(true),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState("");
  const [data,setData]=useState<DashboardData>(emptyData),[loadingData,setLoadingData]=useState(false),[dataError,setDataError]=useState("");
@@ -161,7 +206,7 @@ export default function App(){
  if(!user)return <main className="login"><form onSubmit={login}><div className="mark">◎</div><p className="eyebrow">YOUR PERSONAL WORKSPACE</p><h1>Welcome back.</h1><p className="muted">Sign in to continue to Goal Tracker.</p>{!isFirebaseConfigured&&<p className="notice">Add Firebase web app values to your local .env file.</p>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<p className="error">{error}</p>}<button disabled={!auth}>Sign in</button><small>Account access is managed by the owner.</small></form></main>;
  return <div className={dark?"shell dark":"shell"}><aside><div className="brand"><span className="mark">◎</span><b>goal tracker</b></div><p className="eyebrow">WORKSPACE</p>{pages.slice(0,5).map(p=><button className={page===p.name?"nav active":"nav"} onClick={()=>setPage(p.name)} key={p.name}><p.icon size={17}/>{p.name}</button>)}<p className="eyebrow">INSIGHTS</p>{pages.slice(5).map(p=><button className={page===p.name?"nav active":"nav"} onClick={()=>setPage(p.name)} key={p.name}><p.icon size={17}/>{p.name}</button>)}<div className="account"><span>{user.email}</span><button className="nav" onClick={()=>auth&&signOut(auth)}><LogOut size={16}/> Sign out</button></div></aside>
  <main className="main"><header><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="header-actions"><span className="today-label"><CalendarDays size={14}/>{today.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</span><button className="theme" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></div></header>
- {page==="Journal"?<JournalPage user={user} />:page==="Tasks"?<TasksPage user={user}/>:page==="Goals"?<GoalsPage user={user}/>:page==="Savings"?<SavingsPage user={user}/>:page==="Dashboard"?<><div className="dash-heading"><div><p className="eyebrow">YOUR PERSONAL OVERVIEW</p><h1>{greeting}{user.displayName?", "+user.displayName.split(" ")[0]:""} <span>✦</span></h1><p className="muted">A little progress each day adds up to remarkable results.</p></div><div className="quick-actions"><button onClick={()=>setPage("Tasks")}><Plus size={15}/> Add task</button><button onClick={()=>setPage("Journal")}><BookOpen size={15}/> Write journal</button><button onClick={()=>setPage("Savings")}><Wallet size={15}/> Add savings</button></div></div>
+ {page==="Journal"?<JournalPage user={user} />:page==="Tasks"?<TasksPage user={user}/>:page==="Goals"?<GoalsPage user={user}/>:page==="Savings"?<SavingsPage user={user}/>:page==="Calendar & History"?<CalendarPage user={user}/>:page==="Dashboard"?<><div className="dash-heading"><div><p className="eyebrow">YOUR PERSONAL OVERVIEW</p><h1>{greeting}{user.displayName?", "+user.displayName.split(" ")[0]:""} <span>✦</span></h1><p className="muted">A little progress each day adds up to remarkable results.</p></div><div className="quick-actions"><button onClick={()=>setPage("Tasks")}><Plus size={15}/> Add task</button><button onClick={()=>setPage("Journal")}><BookOpen size={15}/> Write journal</button><button onClick={()=>setPage("Savings")}><Wallet size={15}/> Add savings</button></div></div>
  {dataError&&<div className="data-error">{dataError}</div>}
  <section className="stat-grid">
  <article className="stat-card"><div className="stat-top"><span>Today's task completion</span><span className="stat-icon violet"><CheckCircle2 size={18}/></span></div><div className="stat-value">{todayTasks.length?Math.round(completedToday/todayTasks.length*100):0}<small>%</small></div><div className="stat-foot">{completedToday} of {todayTasks.length} tasks completed today</div><div className="progress-track"><i style={{width:(todayTasks.length?completedToday/todayTasks.length*100:0)+"%"}}/></div></article>
