@@ -346,7 +346,7 @@ export default function App(){
  useEffect(()=>{if(!auth){setReady(true);return;}return onAuthStateChanged(auth,u=>{setUser(u);setReady(true);});},[]);
  useEffect(()=>{let active=true;const firestore=db;if(!user||!firestore)return;const userId=user.uid;async function load(){setLoadingData(true);setDataError("");try{const names=["tasks","journalEntries","goals","savingsGoals","activities"] as const;const results=await Promise.all(names.map(n=>getDocs(collection(firestore!, `users/${userId}/${n}`))));if(!active)return;setData({tasks:results[0].docs.map(d=>({id:d.id,...d.data()})),journals:results[1].docs.map(d=>({id:d.id,...d.data()})),goals:results[2].docs.map(d=>({id:d.id,...d.data()})),savings:results[3].docs.map(d=>({id:d.id,...d.data()})),activities:results[4].docs.map(d=>({id:d.id,...d.data()}))});}catch{if(active)setDataError("We couldn't load your dashboard data. Check your connection and Firestore rules.");}finally{if(active)setLoadingData(false);}}load();return()=>{active=false;};},[user]);
  async function login(e:React.FormEvent){e.preventDefault();setError("");try{if(!auth)throw Error();await signInWithEmailAndPassword(auth,email,password);}catch{setError("Sign-in failed. Check your credentials and Firebase configuration.");}}
- const isOwner=(user.email||"").toLowerCase()===OWNER_EMAIL;
+ const isOwner=(user?.email||"").toLowerCase()===OWNER_EMAIL;
  const today=new Date(),todayId=dateKey(today),monthId=todayId.slice(0,7);
  const todayTasks=data.tasks.filter(t=>String(t.scheduledDate||t.dueDate||"").slice(0,10)===todayId);
  const completedToday=todayTasks.filter(t=>t.status==="Completed"||t.status==="completed").length;
