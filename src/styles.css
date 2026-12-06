@@ -212,3 +212,53 @@
 .user-access-card{position:relative}.user-access-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);margin-bottom:14px}.user-steps{display:grid;gap:17px;padding:8px 0 22px 22px;margin:0;color:var(--text)}.user-steps li{padding-left:5px}.user-steps li::marker{color:var(--accent);font-weight:800}.user-steps b,.user-steps span{display:block}.user-steps b{font-size:13px;margin-bottom:4px}.user-steps span{font-size:12px;line-height:1.65;color:var(--muted)}.user-console-link{display:inline-flex;align-items:center;gap:9px;text-decoration:none;width:max-content}.user-console-link:hover{filter:brightness(1.08)}@media(max-width:560px){.user-console-link{width:100%;justify-content:center}}
 
 .password-change-form{border-top:1px solid var(--line);margin-top:18px;padding-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px}.password-change-form h3{grid-column:1/-1;margin:0;font-size:15px}.password-change-form>p{grid-column:1/-1;margin:-8px 0 2px}.password-change-form label{display:grid;gap:7px;font-size:13px;color:var(--muted)}.password-change-form input{width:100%;min-width:0}.password-change-form button{justify-self:start;grid-column:1/-1}@media(max-width:640px){.password-change-form{grid-template-columns:1fr}}
+
+
+/* Goals page refinement — cohesive controls and calmer card layout */
+.goals-page .goals-list{grid-template-columns:1fr;gap:16px}
+.goals-page .goal-card{padding:22px 24px;border-radius:16px;box-shadow:0 4px 18px rgba(20,24,40,.035)}
+.goals-page .goal-card-head{align-items:flex-start}
+.goals-page .goal-card-head>div:first-child{min-width:0;flex:1}
+.goals-page .goal-card-head h2{font-size:17px;line-height:1.35}
+.goals-page .goal-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;flex-shrink:0}
+.goals-page .goal-card-actions button,
+.goals-page .milestone-actions button{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:7px 10px;font:600 10px 'DM Sans';cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.goals-page .goal-card-actions button:hover,
+.goals-page .milestone-actions button:hover{border-color:#8174e8;background:rgba(105,89,220,.08)}
+.goals-page .goal-card-actions button:disabled,
+.goals-page .milestone-actions button:disabled{opacity:.35;cursor:not-allowed}
+.goals-page .goal-card-actions .danger-text,
+.goals-page .milestone-actions .danger-text{color:#d45d68;border-color:rgba(212,93,104,.25);background:transparent}
+.goals-page .goal-card-actions .goal-status{border:0;padding:6px 10px;font-weight:700}
+.goals-page .goal-progress-head{margin-top:20px}
+.goals-page .goal-milestones{margin-top:18px;padding-top:16px}
+.goals-page .milestone-heading{font-size:11px;margin-bottom:10px}
+.goals-page .milestone-management{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.goals-page .milestone-row{flex:1;min-width:0;padding:4px 0;font-size:12px;line-height:1.45}
+.goals-page .milestone-row input{width:15px;height:15px;flex:0 0 auto}
+.goals-page .milestone-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.goals-page .milestone-actions button{padding:6px 8px;font-size:10px}
+.goals-page .milestone-actions button:first-child,
+.goals-page .milestone-actions button:nth-child(2){min-width:28px;padding:6px}
+.goals-page .milestone-deadline{font-size:10px;color:var(--muted)}
+.goals-page .goal-milestones>.milestone-add{margin-top:13px;max-width:460px}
+.goals-page .goal-milestones>.milestone-add input{padding:10px 12px;font-size:11px}
+.goals-page .goal-milestones>.milestone-add button{padding:0 12px;border-radius:8px;background:rgba(105,89,220,.1);font-size:11px}
+.goals-page .goal-form{border-radius:16px;padding:23px}
+.goals-page .goal-form label{font-size:11px}
+.goals-page .goal-edit-form{margin-top:16px;background:var(--bg)}
+.goals-page .milestone-edit-form{display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap}
+.goals-page .milestone-edit-form>input{flex:1;min-width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:11px 'DM Sans'}
+.goals-page .milestone-edit-form label{display:flex;align-items:center;gap:7px;margin:0;font-size:10px;color:var(--muted)}
+.goals-page .milestone-edit-form label input{padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+.goals-page .milestone-edit-form button{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:600 10px 'DM Sans';cursor:pointer}
+.goals-page .milestone-edit-form button.primary-action{background:var(--accent,#6959dc);color:#fff;border-color:transparent}
+@media(max-width:650px){
+ .goals-page .goal-card{padding:17px}
+ .goals-page .goal-card-head{flex-direction:column}
+ .goals-page .goal-card-actions{justify-content:flex-start}
+ .goals-page .milestone-management{align-items:flex-start;flex-direction:column;gap:5px}
+ .goals-page .milestone-actions{padding-left:23px}
+ .goals-page .milestone-edit-form{align-items:stretch;flex-direction:column}
+ .goals-page .milestone-edit-form label{justify-content:space-between}
+}
